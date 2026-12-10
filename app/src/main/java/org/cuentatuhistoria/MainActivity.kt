@@ -93,6 +93,11 @@ class MainActivity : ComponentActivity() {
         setContent { JournalApp(model, capture, recording) }
     }
     override fun onResume() { super.onResume(); if(::capture.isInitialized && !capture.busy) model.recover() }
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if(!hasFocus && ::capture.isInitialized) capture.stop()
+    }
+    override fun onPause() { if(::capture.isInitialized) capture.stop(); super.onPause() }
     override fun onStop() { if(::capture.isInitialized) capture.stop(); super.onStop() }
 }
 
