@@ -10,7 +10,11 @@ Version 1.0.1 keeps the activity locked to portrait and redesigns welcome, quest
 - Final API 29 and API 35 instrumentation: 14 tests pass on each. New checks cover the portrait activity declaration, upright preview axes and proportions for front-camera sensors, timer hour boundaries, save feedback on welcome, and a long question plus warning at 200% text size with both camera and stop visible.
 - API 35 visual checks: normal and 200% text, upright synthetic front-camera preview, stop and successful save, another take with timer reset, and Home → reopen returning to a stopped question screen. Updated screenshots contain only the emulator's generated camera scene. Physical-phone camera and speech checks below remain outstanding.
 
-## Build and automated checks
+## Initial release verification — 2026-12-09
+
+The following observations describe version 1.0. Current redesign results are recorded above.
+
+### Build and automated checks
 
 - `assembleDebug`, `testDebugUnitTest`, `lintDebug`, and `assembleDebugAndroidTest`: pass. Five JVM tests cover all 120 IDs and endpoints, filename uniqueness and timezone stability, storage reserve rules, and audio-first seam timing.
 - API 29 (Android 10) and API 35 (Android 15) emulators: all 10 instrumentation tests pass on the final source on each version, including an AAC seam regression that rejects added audio gaps.
