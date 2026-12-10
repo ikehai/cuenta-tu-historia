@@ -14,7 +14,7 @@ This report distinguishes automated checks, emulator observations, and checks st
 
 ## Emulator scenarios
 
-The app was installed and opened in airplane mode on a clean AOSP emulator. The welcome screen rendered with the supplied Spanish copy. Screenshots in [screenshots](screenshots/) are real emulator captures.
+The app was installed and opened in airplane mode on a clean AOSP emulator. The welcome screen rendered with the supplied Spanish copy. After reinstall, navigation to unanswered question 3 followed by force-stop and cold relaunch reopened question 3 directly. Screenshots in [screenshots](screenshots/) are real emulator captures.
 
 - Camera/microphone denial followed by retry: Spanish explanation and working retry observed.
 - Three separate takes under question 1, with a visit to question 2 and back before the third: preserved. Normal Detener, Home, and screen lock all finalized and saved video.
@@ -26,6 +26,10 @@ The app was installed and opened in airplane mode on a clean AOSP emulator. The 
 - Camera and microphone sensor privacy toggles on Android 15 each ended capture and saved a video. Recents/task removal was exercised; Android's live Recents can leave an Activity resumed, so the final app also finishes on loss of window focus, with pause/stop backstops. Reopening showed Grabar and the saved recording.
 - In-app playback, the Gallery album, and Gallery video playback were observed. Manual sharing opened the generic Android sheet with the same published filename. No usable external backup destination was available in airplane mode, so no completed shared copy is claimed.
 - A physical host-side copy was made with adb pull and decoded with FFmpeg. This checks a copied file, not an actual USB cable or SD-card workflow.
+
+- Deleting the disposable recovered take in Gallery removed its public row. Ajustes showed the Spanish missing-video message; the other four videos and question position remained intact.
+- Uninstall on a disposable Android 15 installation left all five published test videos byte-for-byte identical (SHA-256 checked before and after). Reinstall opened the welcome screen with Empezar con la pregunta 1 and a fresh private journal.
+- GitHub Actions build and Android 15 emulator jobs pass. The first run exposed an obsolete SDK installer default; the workflow now requests supported platform-tools explicitly.
 
 ## Physical-phone checks still required
 
