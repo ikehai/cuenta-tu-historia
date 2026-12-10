@@ -15,9 +15,13 @@ import android.media.MediaRecorder
 import android.os.Handler
 import android.os.Looper
 import android.os.StatFs
+import android.os.SystemClock
 import android.util.Size
 import android.view.Surface
 import android.view.TextureView
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.setValue
 import java.util.Locale
 import kotlin.math.abs
 
@@ -34,12 +38,18 @@ class Capture(private val context: Context, private val journal: Journal,
     private var generation = 0
     private var partNumber = 0
     private var started = false
+    private var startedAt = 0L
+    var elapsedSeconds by mutableLongStateOf(0L); private set
+    var capturing by androidx.compose.runtime.mutableStateOf(false); private set
+    private var previewSize: Size? = null
+    private var sensorOrientation = 0
     var busy = false; private set
     private var bitrate = StorageBudget.BITS_PER_SECOND
     private var audioCallback: AudioManager.AudioRecordingCallback? = null
     private val monitor = object : Runnable {
         override fun run() {
             if(!busy) return
+            elapsedSeconds = (SystemClock.elapsedRealtime() - startedAt) / 1000
             val free = StatFs(context.filesDir.path).availableBytes
             val bytes = journal.privateBytes()
             if(StorageBudget.mustStop(free, bytes)) {
@@ -79,9 +89,11 @@ class Capture(private val context: Context, private val journal: Journal,
             val fps = if(caps == null) 30 else minOf(30, caps.getSupportedFrameRatesFor(size.width, size.height).upper.toInt()).coerceAtLeast(15)
             val videoBitrate = caps?.bitrateRange?.clamp(1_800_000) ?: 1_800_000
             bitrate = videoBitrate + 96_000L
-            val rotation = characteristics.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
+            sensorOrientation = characteristics.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
+            previewSize = size
+            val rotation = sensorOrientation
             texture.surfaceTexture!!.setDefaultBufferSize(size.width, size.height)
-            transform(texture, size, rotation)
+            updatePreview(texture)
             previewSurface = Surface(texture.surfaceTexture)
             val r = MediaRecorder().also { recorder = it }
             r.setAudioSource(MediaRecorder.AudioSource.MIC)
@@ -138,8 +150,9 @@ class Capture(private val context: Context, private val journal: Journal,
                                     ranges?.filter { it.upper <= fps }?.maxByOrNull { it.lower }?.let { set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, it) }
                                 }.build()
                                 s.setRepeatingRequest(request, null, handler)
-                                r.start(); started = true
-                                message("Grabando. Toca Detener cuando termines.")
+                                r.start(); started = true; capturing = true
+                                startedAt = SystemClock.elapsedRealtime(); elapsedSeconds = 0
+                                message("")
                                 handler.post(monitor)
                             } catch(_: Exception) { message("No se pudo iniciar la grabación. Puedes intentarlo de nuevo."); stop(true) }
                         }
@@ -166,7 +179,7 @@ class Capture(private val context: Context, private val journal: Journal,
         runCatching { camera?.close() }; camera = null
         runCatching { recorder?.release() }; recorder = null
         previewSurface?.release(); previewSurface = null
-        started = false; current = null
+        started = false; capturing = false; current = null; previewSize = null
         if(a != null) {
             // Flush finalized files before committing the normal-stop marker.
             journal.parts(a).forEach { file -> runCatching { java.io.RandomAccessFile(file, "rw").use { it.fd.sync() } } }
@@ -176,19 +189,23 @@ class Capture(private val context: Context, private val journal: Journal,
         busy = false; changed(false)
         if(a != null) finished(a.copy(state = "pending", partial = incomplete))
     }
-    private fun transform(view: TextureView, size: Size, rotation: Int) {
+    fun updatePreview(view: TextureView) {
+        val size = previewSize ?: return
         if(view.width == 0 || view.height == 0) return
-        val w = view.width.toFloat(); val h = view.height.toFloat()
-        val swapped = rotation == 90 || rotation == 270
-        val bw = (if(swapped) size.height else size.width).toFloat()
-        val bh = (if(swapped) size.width else size.height).toFloat()
-        val scale = maxOf(w / bw, h / bh)
-        view.setTransform(Matrix().apply {
-            setScale(size.width.toFloat() / w, size.height.toFloat() / h)
-            postTranslate(-size.width / 2f, -size.height / 2f)
-            postRotate(rotation.toFloat())
-            postScale(scale, scale)
-            postTranslate(w / 2, h / 2)
-        })
+        view.setTransform(portraitPreviewTransform(view.width, view.height, size, sensorOrientation))
+    }
+}
+
+/** This activity is portrait-only. TextureView already applies sensor orientation; undo stretching only.
+ * See https://developer.android.com/codelabs/android-camera2-preview (Scaling the viewfinder).
+ */
+internal fun portraitPreviewTransform(width: Int, height: Int, size: Size, sensor: Int): Matrix {
+    val w = width.toFloat(); val h = height.toFloat()
+    val swapped = sensor % 180 != 0
+    val sx = w / if(swapped) size.height else size.width
+    val sy = h / if(swapped) size.width else size.height
+    val scale = maxOf(sx, sy)
+    return Matrix().apply {
+        setScale(scale / sx, scale / sy, w / 2, h / 2)
     }
 }

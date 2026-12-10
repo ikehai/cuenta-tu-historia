@@ -27,6 +27,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -101,8 +102,6 @@ class MainActivity : ComponentActivity() {
     override fun onStop() { if(::capture.isInitialized) capture.stop(); super.onStop() }
 }
 
-private val Ink = Color(0xFF163A31)
-private val Paper = Color(0xFFFAF6EE)
 @Composable
 fun JournalApp(model: AppModel, capture: Capture, recording: Boolean) {
     val context = LocalContext.current
@@ -114,7 +113,7 @@ fun JournalApp(model: AppModel, capture: Capture, recording: Boolean) {
     var denial by remember { mutableStateOf(false) }
     var texture by remember { mutableStateOf<TextureView?>(null) }
     var surfaceReady by remember { mutableStateOf(false) }
-    fun startAfterPermission() { preview = true; denial = false; model.status = "Preparando la cámara…" }
+    fun startAfterPermission() { surfaceReady = false; texture = null; preview = true; denial = false; model.status = "Preparando la cámara…" }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         if(result.values.all { it }) startAfterPermission() else {
             denial = true
@@ -127,7 +126,7 @@ fun JournalApp(model: AppModel, capture: Capture, recording: Boolean) {
             recording -> capture.stop()
             player != null -> player = null
             settings -> settings = false
-            preview -> { preview = false; texture = null }
+            preview -> { preview = false; surfaceReady = false; texture = null }
             !welcome && question > 1 -> move(question - 1)
             !welcome -> welcome = true
             else -> (context as? ComponentActivity)?.finish()
@@ -188,57 +187,43 @@ fun JournalApp(model: AppModel, capture: Capture, recording: Boolean) {
                         Spacer(Modifier.height(16.dp))
                     }
                 } else {
-                    if(!recording && !preview) {
-                        TextButton(onClick = { settings = true; model.refresh() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Ajustes", fontSize = 18.sp) }
-                    }
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                        if(welcome) {
-                            Text("Cuenta tu historia, a tu ritmo", fontSize = 36.sp, lineHeight = 43.sp, fontWeight = FontWeight.Bold)
-                            Text("Lee la pregunta y tómate el tiempo que necesites para pensar. Cuando quieras empezar, toca Grabar.", fontSize = 23.sp, lineHeight = 32.sp)
-                            Text("No hay prisa. Puedes contar tu historia en un solo video o en varios. Si otro día recuerdas algo más, vuelve a la misma pregunta y graba otro video. Los anteriores se quedan guardados.", fontSize = 23.sp, lineHeight = 32.sp)
-                            Text("Cada video se guarda en este teléfono. Puedes verlo en la galería, en el álbum Cuenta tu historia, o desde la app.", fontSize = 23.sp, lineHeight = 32.sp)
-                        } else {
-                            Text("Pregunta $question", fontSize = 22.sp, fontWeight = FontWeight.Medium)
-                            Text(Questions.get(question).text, fontSize = 34.sp, lineHeight = 43.sp, fontWeight = FontWeight.Bold)
-                            if(preview || recording) AndroidView(factory = { ctx ->
+                    if(!recording && !preview) StoryHeader { settings = true; model.refresh() }
+                    if(recording || preview) {
+                        RecordingContent(question, capture.capturing, capture.elapsedSeconds,
+                            model.status.takeUnless { it == "Preparando la cámara…" } ?: "") {
+                            AndroidView(factory = { ctx ->
                                 TextureView(ctx).apply {
                                     texture = this
                                     surfaceTextureListener = object : TextureView.SurfaceTextureListener {
-                                        override fun onSurfaceTextureAvailable(s: android.graphics.SurfaceTexture, w: Int, h: Int) {
-                                            surfaceReady = true
-                                        }
-                                        override fun onSurfaceTextureSizeChanged(s: android.graphics.SurfaceTexture, w: Int, h: Int) = Unit
+                                        override fun onSurfaceTextureAvailable(s: android.graphics.SurfaceTexture, w: Int, h: Int) { surfaceReady = true }
+                                        override fun onSurfaceTextureSizeChanged(s: android.graphics.SurfaceTexture, w: Int, h: Int) { capture.updatePreview(this@apply) }
                                         override fun onSurfaceTextureUpdated(s: android.graphics.SurfaceTexture) = Unit
                                         override fun onSurfaceTextureDestroyed(s: android.graphics.SurfaceTexture): Boolean { surfaceReady = false; capture.stop(); return true }
                                     }
                                 }
-                            }, modifier = Modifier.fillMaxWidth().height(220.dp).clipToBounds().background(Color.Black))
-                            else Text("Tómate tu tiempo. Cuando quieras, toca Grabar.", fontSize = 22.sp, lineHeight = 30.sp)
+                            }, modifier = Modifier.fillMaxSize().clipToBounds())
                         }
-                        Status(model.status)
+                    } else if(welcome) WelcomeContent(model.status)
+                    else QuestionContent(question, model.status) {
                         if(denial) OutlinedButton(onClick = { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Permisos del teléfono", fontSize = 20.sp) }
-                        Spacer(Modifier.height(12.dp))
                     }
                     Spacer(Modifier.height(12.dp))
                     if(welcome) {
-                        Button(onClick = { move(model.journal.position() ?: 1); welcome = false }, Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
+                        Button(onClick = { move(model.journal.position() ?: 1); welcome = false }, Modifier.fillMaxWidth().heightIn(min = 64.dp), shape = RoundedCornerShape(20.dp)) {
                             Text(if(model.journal.position() == null) "Empezar con la pregunta 1" else "Seguir donde ibas", fontSize = 22.sp)
                         }
                     } else {
-                        Button(onClick = {
-                            if(recording || preview) { capture.stop(); preview = false; texture = null }
+                        RecordButton(active = recording || preview, enabled = recording || preview || !model.working) {
+                            if(recording || preview) { capture.stop(); preview = false; surfaceReady = false; texture = null }
                             else if(!model.working) {
                                 if(context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED && context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startAfterPermission()
                                 else permissions.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO))
                             }
-                        }, enabled = recording || preview || !model.working, modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = if(recording || preview) Color(0xFF9B2C27) else Ink)) {
-                            Text(if(recording || preview) "Detener" else "Grabar", fontSize = 26.sp, fontWeight = FontWeight.Bold)
                         }
-                        if(!recording && !preview) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            OutlinedButton(onClick = { if(question == 1) welcome = true else move(question - 1) }, Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Atrás", fontSize = 20.sp) }
-                            OutlinedButton(onClick = { if(question == 120) welcome = true else move(question + 1) }, Modifier.weight(1f).heightIn(min = 56.dp)) { Text(if(question == 120) "Terminar" else "Siguiente", fontSize = 20.sp) }
-                        }
+                        if(!recording && !preview) Spacer(Modifier.height(12.dp))
+                        if(!recording && !preview) QuestionNavigation(question,
+                            back = { if(question == 1) welcome = true else move(question - 1) },
+                            next = { if(question == 120) welcome = true else move(question + 1) })
                     }
                 }
             }
