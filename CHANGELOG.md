@@ -4,7 +4,7 @@
 
 Redesigned the portrait-only welcome, question, and recording screens with calmer typography, a tall camera preview, elapsed recording time, and clear recording controls. Corrected the stretched, sideways preview. Long questions scroll while the camera and stop button remain visible, including with large system text. Save and recovery feedback remains available on welcome.
 
-The welcome screen now introduces the journal with a short message and a preview of the first or resumed question, with a clear start or continue action.
+The app opens on a simple welcome screen with Empezar for a new journal or Continuar for an existing one. Questions appear only after that action; Continuar opens the saved question.
 
 ## 1.0 — 2026-12-09
 

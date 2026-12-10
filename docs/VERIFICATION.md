@@ -11,7 +11,7 @@ Version 1.0.1 keeps the activity locked to portrait and redesigns welcome, quest
 
 ### Welcome screen follow-up
 
-The welcome screen now shows a short introduction, a preview of the saved question (or question 1 for a new journal), and a pinned start/continue action. Build and lint pass; no tests were added or changed. API 35 manual checks confirmed that Continue opens the displayed question and that the welcome content scrolls at 200% text while its action remains visible. The welcome screenshot is updated.
+The app opens on a welcome screen with a short introduction and one action: Empezar for a new journal, or Continuar when a question is saved. No question text appears on welcome. Continuar opens the saved question. Build and lint pass; no tests were added or changed. The welcome screenshot is updated.
 
 ## Initial release verification — 2026-12-09
 

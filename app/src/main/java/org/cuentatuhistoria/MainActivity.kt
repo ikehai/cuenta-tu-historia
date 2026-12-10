@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
 fun JournalApp(model: AppModel, capture: Capture, recording: Boolean) {
     val context = LocalContext.current
     var question by remember { mutableIntStateOf(model.journal.position() ?: 1) }
-    var welcome by remember { mutableStateOf(model.journal.position() == null) }
+    var welcome by remember { mutableStateOf(true) }
     var settings by remember { mutableStateOf(false) }
     var player by remember { mutableStateOf<Uri?>(null) }
     var preview by remember { mutableStateOf(false) }
@@ -203,16 +203,14 @@ fun JournalApp(model: AppModel, capture: Capture, recording: Boolean) {
                                 }
                             }, modifier = Modifier.fillMaxSize().clipToBounds())
                         }
-                    } else if(welcome) WelcomeContent(model.journal.position() ?: 1, model.status)
+                    } else if(welcome) WelcomeContent(model.journal.position() != null, model.status) {
+                        move(model.journal.position() ?: 1); welcome = false
+                    }
                     else QuestionContent(question, model.status) {
                         if(denial) OutlinedButton(onClick = { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Permisos del teléfono", fontSize = 20.sp) }
                     }
                     Spacer(Modifier.height(12.dp))
-                    if(welcome) {
-                        Button(onClick = { move(model.journal.position() ?: 1); welcome = false }, Modifier.fillMaxWidth().heightIn(min = 68.dp), shape = RoundedCornerShape(20.dp)) {
-                            Text(if(model.journal.position() == null) "Empezar mi historia" else "Seguir donde ibas", fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    } else {
+                    if(!welcome) {
                         RecordButton(active = recording || preview, enabled = recording || preview || !model.working) {
                             if(recording || preview) { capture.stop(); preview = false; surfaceReady = false; texture = null }
                             else if(!model.working) {

@@ -47,27 +47,18 @@ private val ControlShape = RoundedCornerShape(20.dp)
     OutlinedButton(onClick = action, modifier.heightIn(min = 56.dp), shape = RoundedCornerShape(16.dp)) { Text(text, fontSize = 20.sp) }
 }
 
-@Composable internal fun ColumnScope.WelcomeContent(question: Int, status: String) {
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        Spacer(Modifier.height(20.dp))
-        if(status.isNotBlank()) StatusPanel(status)
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+@Composable internal fun ColumnScope.WelcomeContent(started: Boolean, status: String, start: () -> Unit) {
+    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+        val contentHeight = maxHeight
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = contentHeight),
+            verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically)) {
             Text("Tu vida,\ncon tu voz.", fontFamily = FontFamily.Serif, fontSize = 44.sp, lineHeight = 50.sp)
             Text("Conserva tus recuerdos en video, una pregunta a la vez.", fontSize = 21.sp, lineHeight = 29.sp, color = Muted)
-        }
-        Surface(color = Sage, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                Text("Pregunta $question", fontSize = 17.sp, fontWeight = FontWeight.Medium, color = Muted)
-                Text(Questions.get(question).text, fontFamily = FontFamily.Serif, fontSize = 27.sp, lineHeight = 35.sp)
-                HorizontalDivider(color = Ink.copy(alpha = .12f))
-                Text("Piensa un momento. Graba cuando quieras.", fontSize = 18.sp, lineHeight = 26.sp)
+            Button(onClick = start, modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp), shape = ControlShape) {
+                Text(if(started) "Continuar" else "Empezar", fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
             }
+            if(status.isNotBlank()) StatusPanel(status)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("A tu ritmo, sin prisa", fontSize = 18.sp, fontWeight = FontWeight.Medium)
-            Text("Puedes volver otro día y seguir contando. Tus videos se guardan en este teléfono.", fontSize = 18.sp, lineHeight = 26.sp, color = Muted)
-        }
-        Spacer(Modifier.height(16.dp))
     }
 }
 
