@@ -27,8 +27,8 @@ private val RecordingRed = Color(0xFFAC303E)
 private val ControlShape = RoundedCornerShape(20.dp)
 
 @Composable internal fun StoryHeader(settings: () -> Unit) {
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text("Tu historia", fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("Tu historia", fontSize = 21.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         TextButton(onClick = settings, modifier = Modifier.heightIn(min = 48.dp)) { Text("Ajustes", fontSize = 17.sp) }
     }
 }
@@ -47,20 +47,26 @@ private val ControlShape = RoundedCornerShape(20.dp)
     OutlinedButton(onClick = action, modifier.heightIn(min = 56.dp), shape = RoundedCornerShape(16.dp)) { Text(text, fontSize = 20.sp) }
 }
 
-@Composable internal fun ColumnScope.WelcomeContent(status: String) {
+@Composable internal fun ColumnScope.WelcomeContent(question: Int, status: String) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        Spacer(Modifier.height(24.dp))
-        Text("Cuenta tu historia,\na tu ritmo", fontFamily = FontFamily.Serif, fontSize = 38.sp, lineHeight = 44.sp)
-        Text("Una pregunta. Un recuerdo.\nTu voz para conservarlo.", fontSize = 23.sp, lineHeight = 32.sp, color = Muted)
-        Surface(color = Sage, shape = RoundedCornerShape(24.dp)) {
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text("No hay prisa", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-                Text("Lee la pregunta y piensa un momento. Toca Grabar cuando quieras y Detener al terminar.", fontSize = 20.sp, lineHeight = 28.sp)
-                Text("Puedes volver otro día y grabar más. Cada video se guarda en este teléfono; los anteriores se conservan.", fontSize = 20.sp, lineHeight = 28.sp)
+        Spacer(Modifier.height(20.dp))
+        if(status.isNotBlank()) StatusPanel(status)
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text("Tu vida,\ncon tu voz.", fontFamily = FontFamily.Serif, fontSize = 44.sp, lineHeight = 50.sp)
+            Text("Conserva tus recuerdos en video, una pregunta a la vez.", fontSize = 21.sp, lineHeight = 29.sp, color = Muted)
+        }
+        Surface(color = Sage, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                Text("Pregunta $question", fontSize = 17.sp, fontWeight = FontWeight.Medium, color = Muted)
+                Text(Questions.get(question).text, fontFamily = FontFamily.Serif, fontSize = 27.sp, lineHeight = 35.sp)
+                HorizontalDivider(color = Ink.copy(alpha = .12f))
+                Text("Piensa un momento. Graba cuando quieras.", fontSize = 18.sp, lineHeight = 26.sp)
             }
         }
-        Text("Encuentra tus videos en Ajustes o en el álbum Cuenta tu historia de la galería.", fontSize = 18.sp, lineHeight = 26.sp, color = Muted)
-        if(status.isNotBlank()) StatusPanel(status)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("A tu ritmo, sin prisa", fontSize = 18.sp, fontWeight = FontWeight.Medium)
+            Text("Puedes volver otro día y seguir contando. Tus videos se guardan en este teléfono.", fontSize = 18.sp, lineHeight = 26.sp, color = Muted)
+        }
         Spacer(Modifier.height(16.dp))
     }
 }

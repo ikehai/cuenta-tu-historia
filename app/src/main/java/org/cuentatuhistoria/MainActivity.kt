@@ -203,14 +203,14 @@ fun JournalApp(model: AppModel, capture: Capture, recording: Boolean) {
                                 }
                             }, modifier = Modifier.fillMaxSize().clipToBounds())
                         }
-                    } else if(welcome) WelcomeContent(model.status)
+                    } else if(welcome) WelcomeContent(model.journal.position() ?: 1, model.status)
                     else QuestionContent(question, model.status) {
                         if(denial) OutlinedButton(onClick = { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Permisos del teléfono", fontSize = 20.sp) }
                     }
                     Spacer(Modifier.height(12.dp))
                     if(welcome) {
-                        Button(onClick = { move(model.journal.position() ?: 1); welcome = false }, Modifier.fillMaxWidth().heightIn(min = 64.dp), shape = RoundedCornerShape(20.dp)) {
-                            Text(if(model.journal.position() == null) "Empezar con la pregunta 1" else "Seguir donde ibas", fontSize = 22.sp)
+                        Button(onClick = { move(model.journal.position() ?: 1); welcome = false }, Modifier.fillMaxWidth().heightIn(min = 68.dp), shape = RoundedCornerShape(20.dp)) {
+                            Text(if(model.journal.position() == null) "Empezar mi historia" else "Seguir donde ibas", fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
                         }
                     } else {
                         RecordButton(active = recording || preview, enabled = recording || preview || !model.working) {

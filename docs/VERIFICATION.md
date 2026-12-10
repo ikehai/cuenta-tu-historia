@@ -9,6 +9,10 @@ Version 1.0.1 keeps the activity locked to portrait and redesigns welcome, quest
 - Final `assembleDebug` and `lintDebug`: pass. No test changes are included; existing test files are unchanged.
 - API 35 visual checks: normal and 200% text, upright synthetic front-camera preview, stop and successful save, another take with timer reset, and Home → reopen returning to a stopped question screen. Updated screenshots contain only the emulator's generated camera scene. Physical-phone camera and speech checks below remain outstanding.
 
+### Welcome screen follow-up
+
+The welcome screen now shows a short introduction, a preview of the saved question (or question 1 for a new journal), and a pinned start/continue action. Build and lint pass; no tests were added or changed. API 35 manual checks confirmed that Continue opens the displayed question and that the welcome content scrolls at 200% text while its action remains visible. The welcome screenshot is updated.
+
 ## Initial release verification — 2026-12-09
 
 The following observations describe version 1.0. Current redesign results are recorded above.
