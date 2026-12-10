@@ -1,0 +1,37 @@
+# Verification report
+
+This report distinguishes automated checks, emulator observations, and checks still requiring a physical phone. Only generated camera scenes and synthetic media were used. No personal recordings are included in this repository.
+
+## Build and automated checks
+
+- `assembleDebug`, `testDebugUnitTest`, `lintDebug`, and `assembleDebugAndroidTest`: pass. Five JVM tests cover all 120 IDs and endpoints, filename uniqueness and timezone stability, storage reserve rules, and audio-first seam timing.
+- API 29 (Android 10) and API 35 (Android 15) emulators: all 10 instrumentation tests pass on the final source on each version, including an AAC seam regression that rejects added audio gaps.
+- API 36 (Android 16) AOSP emulator: all 10 instrumentation tests pass before the final preview clipping and publication-confirmation hardening. Final changes are covered by the API 29 and API 35 runs.
+- Instrumentation covers persistent unanswered navigation, finishing/resuming question 120, monotonic take numbers, three-part single-file publication, corrupt-tail recovery under the original question, no valid first part, active-recording exclusion, crash-after-insert reuse, crash-after-publication reuse, Gallery-style deletion without republishing, and retained parts after a failed join followed by a successful retry.
+- MP4 tests use H.264 color patterns and an AAC 440 Hz tone. They check both tracks, duration, decodable beginning/end frames, one public answer, and repeatable recovery. They do not prove acoustic speech quality on a physical microphone.
+- Android lint passes with no errors. Remaining warnings include the intentionally requested SDK 35 target, portrait orientation, available dependency updates, and optional Kotlin convenience APIs. They are not hidden by a baseline.
+- APK manifest inspected: camera, microphone, and AndroidX's internal receiver permission only. No internet or broad storage permission. Debug certificate has the generic Android Debug identity.
+
+## Emulator scenarios
+
+The app was installed and opened in airplane mode on a clean AOSP emulator. The welcome screen rendered with the supplied Spanish copy. Screenshots in [screenshots](screenshots/) are real emulator captures.
+
+- Camera/microphone denial followed by retry: Spanish explanation and working retry observed.
+- Three separate takes under question 1, with a visit to question 2 and back before the third: preserved. Normal Detener, Home, and screen lock all finalized and saved video.
+- One 263.68-second emulated front-camera take crossed three native 8 MiB rollovers. Exactly one public MP4 appeared, and private parts were removed after verification. The copied file decoded end to end, with 7,764 H.264 frames and 11,349 AAC samples and strictly increasing source timestamps. This run exposed 30–43 ms of extra join padding; the final merger uses a common audio-anchored shift with monotonic video timestamps. A new automated audio-boundary regression passes on Android 10 and 15. Perceptual speech continuity remains a real-phone check because emulator audio was synthetic/silent.
+- 200% system font size: question, preview, and pinned Detener remain visible and readable. A live preview clipping problem was found and fixed, then visually rechecked.
+- At about 90 MiB free, the app refused to start safely and showed a Spanish explanation.
+- With free space reduced to about 1 MiB during capture, it stopped, attempted publication, displayed pending-save feedback, and retained the private MP4. After deleting the disposable filler file, Ajustes → Reintentar guardado saved the answer. Two more retries left exactly one public file for its UUID and no private parts.
+- A physical host-side copy was made with adb pull and decoded with FFmpeg. This checks a copied file, not an actual USB cable or SD-card workflow.
+
+## Physical-phone checks still required
+
+- Audible speech quality, camera compatibility, and perceptual audio continuity across rollover on representative Android 10–15 phones, including long multi-hour sessions and the largest vendor-supported font size.
+- Competing camera/audio applications, incoming calls, microphone revocation, and manufacturer-specific task removal, lock, battery, or thermal behavior.
+- Abrupt power loss on disposable hardware. Force-stop tests cannot establish filesystem durability after actual power removal.
+- Physical cable, SD-card, and USB-drive backup, opening the copied video on the destination, and a chosen sharing application's completed backup. A share sheet is not a backup receipt.
+- Owner-key release installation followed by a signed in-place update, retaining the same key/application ID and increasing the version code.
+
+## Privacy review
+
+The actual staged files, all 120 question texts, synthetic media metadata, screenshot contents, and local git author configuration were inspected. The staged diff's public-visibility redaction scan reported no findings. Source paths, local SDK configuration, keys, APKs, build reports with host metadata, recovery files, and test recordings are excluded. Commit identity uses generic project contributors; no personal brief was copied into the repository.
