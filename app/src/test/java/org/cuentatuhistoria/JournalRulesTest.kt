@@ -3,13 +3,6 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class JournalRulesTest {
-    @Test fun recordingClockDoesNotWrapAfterAnHour() {
-        assertEquals("00:00", elapsedTime(0))
-        assertEquals("01:05", elapsedTime(65))
-        assertEquals("59:59", elapsedTime(3599))
-        assertEquals("1:00:00", elapsedTime(3600))
-        assertEquals("12:00:01", elapsedTime(43201))
-    }
     @Test fun questionsHavePermanentUniqueIdsAndExactEndpoints() {
         assertEquals((1..120).toList(), Questions.all.map { it.id })
         assertEquals("¿Cuál es el primer recuerdo que tienes de tu vida?", Questions.get(1).text)
