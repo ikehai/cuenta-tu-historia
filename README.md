@@ -2,7 +2,7 @@
 
 An offline Android video journal in Spanish, built with Kotlin and Jetpack Compose. Android 10+; compile and target SDK 35. It bundles 120 questions with permanent numeric IDs. No account, server, analytics, ads, upload service, or internet permission.
 
-Read a question, tap **Grabar**, then **Detener**. Each take creates a separate MP4 in `Movies/Cuenta tu historia/`. Navigation saves the current question immediately, including unanswered questions. **Ajustes** contains playback, manual sharing, and physical backup instructions.
+The app stays in portrait. Read a question, tap **Grabar**, then **Detener**. During capture, a tall camera preview stays visible beside a recording indicator and elapsed timer. Long questions scroll independently so the stop control stays within reach, including with large system text. Each take creates a separate MP4 in `Movies/Cuenta tu historia/`. Navigation saves the current question immediately, including unanswered questions. **Ajustes** contains playback, manual sharing, and physical backup instructions.
 
 ## Build and test
 

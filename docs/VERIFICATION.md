@@ -2,6 +2,14 @@
 
 This report distinguishes automated checks, emulator observations, and checks still requiring a physical phone. Only generated camera scenes and synthetic media were used. No personal recordings are included in this repository.
 
+## Portrait redesign — 2026-12-10
+
+Version 1.0.1 keeps the activity locked to portrait and redesigns welcome, questions, and capture. The camera preview fills the available vertical space with proportional center cropping. TextureView already compensates sensor orientation, so the app no longer rotates that image a second time. The timer starts when MediaRecorder actually starts, resets for each take, and continues past an hour.
+
+- Final `assembleDebug`, `testDebugUnitTest`, `lintDebug`, and `assembleDebugAndroidTest`: pass (six JVM tests).
+- Final API 29 and API 35 instrumentation: 14 tests pass on each. New checks cover the portrait activity declaration, upright preview axes and proportions for front-camera sensors, timer hour boundaries, save feedback on welcome, and a long question plus warning at 200% text size with both camera and stop visible.
+- API 35 visual checks: normal and 200% text, upright synthetic front-camera preview, stop and successful save, another take with timer reset, and Home → reopen returning to a stopped question screen. Updated screenshots contain only the emulator's generated camera scene. Physical-phone camera and speech checks below remain outstanding.
+
 ## Build and automated checks
 
 - `assembleDebug`, `testDebugUnitTest`, `lintDebug`, and `assembleDebugAndroidTest`: pass. Five JVM tests cover all 120 IDs and endpoints, filename uniqueness and timezone stability, storage reserve rules, and audio-first seam timing.
